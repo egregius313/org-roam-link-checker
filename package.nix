@@ -1,0 +1,23 @@
+{
+  lib,
+  rustPlatform,
+  pkg-config,
+  sqlite,
+}:
+
+rustPlatform.buildRustPackage {
+  pname = "link-checker";
+  version = (lib.importTOML ./Cargo.toml).package.version;
+
+  src = lib.cleanSource ./.;
+  cargoLock.lockFile = ./Cargo.lock;
+
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ sqlite ];
+
+  meta = {
+    description = "Check an Org-roam database for broken links";
+    mainProgram = "link-checker";
+    platforms = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
+  };
+}
