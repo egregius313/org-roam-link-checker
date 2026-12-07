@@ -13,6 +13,14 @@ link-checker [--roam-db <db-path>] [-i <ignore-file>]
 The executable can be built and run with Cargo. Building requires Rust (edition
 2024) and a SQLite development library.
 
+### Nix
+
+The flake supports x86_64 Linux, aarch64 Linux, and aarch64 macOS. With Nix
+flakes enabled, use `nix build` to build the executable or `nix run . -- --help`
+to run it. `nix develop` provides Rust, Cargo, and the SQLite build dependencies;
+run `cargo test --locked` inside the shell. Alternatively, with direnv and its
+Nix integration installed, run `direnv allow` to enter the shell automatically.
+
 The checker expects the database at `~/.emacs.d/.local/cache/org-roam.db`.
 Although `--roam-db <PATH>` is accepted by the CLI, it is currently ignored;
 the default location is always used.
