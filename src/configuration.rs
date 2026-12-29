@@ -4,7 +4,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
-use serde_yml::from_reader;
+use serde_saphyr::from_reader;
 
 /// The ignore policy needed by link checks, independent of configuration loading.
 pub trait Ignore {
