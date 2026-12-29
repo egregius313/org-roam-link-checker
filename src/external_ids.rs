@@ -48,7 +48,7 @@ pub(crate) fn load(directories: &[PathBuf], md_roam: bool) -> anyhow::Result<Has
 
 fn org_ids(content: &str, ids: &mut HashSet<String>) {
     let mut in_properties = false;
-    for line in content.lines() {
+    for line in content.trim_start_matches('\u{feff}').lines() {
         let line = line.trim();
         if line.eq_ignore_ascii_case(":PROPERTIES:") {
             in_properties = true;
