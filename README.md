@@ -8,6 +8,7 @@ Org files directly, so sync the Org-roam database before running it.
 
 ```text
 link-checker [--roam-db <db-path>] [-c <config-file>] [--json] [--suggest-fixes]
+             [--allow-ids-from <directory>...] [--md-roam]
 ```
 
 Use `--roam-db <PATH>` to select a database. Otherwise, the checker searches
@@ -116,6 +117,50 @@ same relative or absolute destination form as the link. Ignoring a file path
 does not suppress unknown-ID reports.
 
 For an empty list, use `ignored_paths: []`.
+
+### IDs from external directories
+
+Use `allow-ids-from` to accept IDs defined in files outside the Org-roam
+database. It accepts a single directory or a list; other configuration fields
+are optional:
+
+```yaml
+allow-ids-from: ../shared-notes
+```
+
+```yaml
+allow-ids-from:
+  - ../shared-notes
+  - /home/me/archive
+md_roam: true
+```
+
+Or supply directories on the command line:
+
+```sh
+link-checker --allow-ids-from ../shared-notes /home/me/archive --md-roam
+link-checker --allow-ids-from ../shared-notes --allow-ids-from /home/me/archive
+```
+
+CLI directories replace the configured list. `--md-roam` enables Markdown
+searching in addition to `md_roam: true` (default: false). `allow_ids_from` and
+`md-roam` are also accepted as YAML aliases. Relative directory paths, including
+those from configuration files, are relative to the current working directory.
+`~` and environment variables are not expanded.
+
+When unknown IDs exist, each external `.org` file is read once per run. Only
+`:ID:` properties inside `:PROPERTIES:` / `:END:` drawers count, including
+heading properties. With Markdown enabled, `.md` files can define a string `id`
+in top-level YAML frontmatter delimited by `---` and `---` (or `...`). Plain-text
+mentions, nested frontmatter IDs, malformed frontmatter, and partial ID matches
+do not count. IDs are matched exactly, ignoring case.
+
+Searching is recursive, respects ignore files, skips hidden files/directories,
+and does not follow directory symlinks, like the default `fd` search. No `fd` or
+`rg` executables are required. Invalid roots and filesystem read errors are
+execution errors; directories are not scanned if the database has no unknown
+IDs. Accepted external IDs disappear from both text and JSON failure reports,
+without changing the existing exit-status policy or broken-file-link checks.
 
 ### Local Development
 

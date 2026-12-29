@@ -110,8 +110,24 @@ fn check_ids(context: &Context<'_>, failures: &mut Vec<FailedLink>) -> anyhow::R
             suggested_fixes: Vec::new(),
         })
     })?;
-    for row in rows {
-        failures.push(row?);
+    let missing = rows.collect::<Result<Vec<_>, _>>()?;
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let external_ids: std::collections::HashSet<_> = context
+        .ignore
+        .external_ids()?
+        .into_iter()
+        .map(|id| id.to_lowercase())
+        .collect();
+    for link in missing {
+        // Org-roam stores IDs as quoted Lisp strings. Preserve that representation
+        // in reports, but compare the actual ID against external properties.
+        let id = serde_json::from_str::<String>(&link.destination)
+            .unwrap_or_else(|_| link.destination.clone());
+        if !external_ids.contains(&id.to_lowercase()) {
+            failures.push(link);
+        }
     }
     Ok(())
 }

@@ -119,6 +119,14 @@ struct Args {
     #[arg(long)]
     suggest_fixes: bool,
 
+    /// Directories containing external IDs (repeatable; overrides configuration)
+    #[arg(long, num_args = 1..)]
+    allow_ids_from: Vec<PathBuf>,
+
+    /// Also search Markdown YAML frontmatter for external IDs
+    #[arg(long)]
+    md_roam: bool,
+
     /// Path to the configuration file
     #[arg(short, long)]
     config: Option<PathBuf>,
@@ -130,15 +138,22 @@ fn main() -> anyhow::Result<()> {
         org_roam_db,
         json,
         suggest_fixes,
+        allow_ids_from,
+        md_roam,
     } = Args::parse();
 
-    let config = {
+    let mut config = {
         use link_checker::configuration::{Config, find_config_file};
         config
             .or_else(find_config_file)
             .and_then(|path| Config::from_file(path).ok())
             .unwrap_or_default()
     };
+
+    if !allow_ids_from.is_empty() {
+        config.allow_ids_from = allow_ids_from;
+    }
+    config.md_roam |= md_roam;
 
     let db_path = match org_roam_db {
         Some(path) => path,

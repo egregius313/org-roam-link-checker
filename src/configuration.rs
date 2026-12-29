@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::env::current_dir;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -8,12 +9,42 @@ use serde_yml::from_reader;
 /// The ignore policy needed by link checks, independent of configuration loading.
 pub trait Ignore {
     fn exclude(&self, path: &Path) -> bool;
+
+    /// IDs defined outside the database that should not be reported as missing.
+    /// Called at most once per check, and only when unknown database IDs exist.
+    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+        Ok(HashSet::new())
+    }
 }
 
 /// Application configuration stored in `.link_checker.yml`.
 #[derive(Deserialize, Default)]
+#[serde(default)]
 pub struct Config {
     ignored_paths: Vec<PathBuf>,
+    #[serde(
+        rename = "allow-ids-from",
+        alias = "allow_ids_from",
+        deserialize_with = "directories"
+    )]
+    pub allow_ids_from: Vec<PathBuf>,
+    #[serde(alias = "md-roam")]
+    pub md_roam: bool,
+}
+
+fn directories<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<PathBuf>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Directories {
+        One(PathBuf),
+        Many(Vec<PathBuf>),
+    }
+    Ok(match Directories::deserialize(deserializer)? {
+        Directories::One(path) => vec![path],
+        Directories::Many(paths) => paths,
+    })
 }
 
 impl Config {
@@ -26,6 +57,10 @@ impl Config {
 impl Ignore for Config {
     fn exclude(&self, path: &Path) -> bool {
         self.ignored_paths.iter().any(|ignored| ignored == path)
+    }
+
+    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+        crate::external_ids::load(&self.allow_ids_from, self.md_roam)
     }
 }
 
