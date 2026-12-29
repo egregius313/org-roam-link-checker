@@ -20,3 +20,8 @@ target/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Nix and direnv
+.direnv/
+result
+result-*

@@ -58,6 +58,18 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 <!-- END BEADS INTEGRATION -->
 
 
+## Agent skills
+
+### Issue tracker
+
+Use Beads (`bd`) for issues. Before issue operations, read
+`docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `docs/GLOSSARY.md`, `docs/design.md`, and `docs/adr/`.
+Before codebase exploration, read `docs/agents/domain.md`.
+
 ## Build & Test
 
 _Add your build and test commands here_

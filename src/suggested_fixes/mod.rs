@@ -12,12 +12,19 @@ use std::fmt;
 use std::path::PathBuf;
 
 /// A fix controls its own serialized fields as well as its common description.
-/// `erased_serde::Serialize` is the object-safe counterpart of `serde::Serialize`;
-/// deriving `serde::Serialize` automatically satisfies this supertrait.
-/// Implementations must serialize `cause` and `message` consistently with these
-/// methods, and may include any additional fix-specific fields.
+///
+/// [`SuggestedFixExport`] wraps this trait so that suggestion generators can
+/// return their own format.
+///
+/// ### Use of `erased_serde`
+///
+/// `erased_serde::Serialize` is the dyn-compatible counterpart of
+/// `serde::Serialize`; deriving `serde::Serialize` automatically satisfies this
+/// supertrait.
 pub trait SuggestedFix: erased_serde::Serialize {
+    /// Human readable explanation of the issue
     fn cause(&self) -> String;
+    /// Human readable message about the issue
     fn message(&self) -> String;
 }
 
@@ -39,6 +46,8 @@ impl fmt::Debug for SuggestedFixExport {
     }
 }
 
+/// A fix for situations where a file appears to have been moved or be referring
+/// to a slightly incorrect path.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct PathFix {
@@ -60,6 +69,11 @@ impl SuggestedFix for PathFix {
 }
 
 type Suggestion = fn(&mut FailedLink, &[PathBuf], &mut BTreeSet<PathBuf>);
+
+/// A registry of fix suggestions
+///
+/// ## Plugins
+/// TODO: Port this over to a more complete plugin-style architecture.
 const SUGGESTIONS: &[Suggestion] = &[
     absolute_path::suggest,
     relative_path_level::suggest,
