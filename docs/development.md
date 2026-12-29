@@ -32,8 +32,7 @@ automatically. See [`justfile`](../justfile) for development recipes.
 `just setup` installs the configured Git hooks through prek. The underlying
 command is `nix develop -c prek install`.
 
-The pre-commit hooks format changed Nix files using the flake's pinned `nixfmt`
-and build the Nix package. If formatting changes files during a commit, review
+The pre-commit hooks format changed Nix files using the flake's pinned `nixfmt`; the Nix package is built by a pre-push hook. If formatting changes files during a commit, review
 and stage them before retrying.
 
 ```sh
@@ -44,7 +43,7 @@ just fmt
 nix develop -c prek run nixfmt --all-files
 
 # Invoke the pinned Nix formatter directly
-nix fmt -- flake.nix package.nix
+nixfmt flake.nix package.nix
 ```
 
 ## Domain and issue workflow
