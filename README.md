@@ -7,7 +7,7 @@ Org files directly, so sync the Org-roam database before running it.
 ## Usage
 
 ```text
-link-checker [--roam-db <db-path>] [-c <config-file>]
+link-checker [--roam-db <db-path>] [-c <config-file>] [--json] [--suggest-fixes]
 ```
 
 The executable can be built and run with Cargo. Building requires Rust (edition
@@ -30,6 +30,61 @@ directory. Absolute destinations are reported as broken unless ignored, even
 if the target exists. Broken file links cause exit status 1. Unknown IDs are
 also printed, but do not by themselves cause a nonzero exit status. Database
 and other execution errors also produce a nonzero exit status.
+
+## JSON output and fix suggestions
+
+`--json` writes a single JSON object to stdout instead of human-readable messages:
+
+```json
+{
+  "failedLinks": [
+    {
+      "kind": "file",
+      "source": "/notes/topic.org",
+      "destination": "missing.org",
+      "suggestedFixes": []
+    }
+  ]
+}
+```
+
+`kind` is `file` or `id`. ID destinations retain their database representation
+(including the surrounding quotes used by Org-roam). Successful and ignored links
+are omitted. When there are no failures, `failedLinks` is empty. Exit statuses
+are the same in JSON and text modes; execution errors go to stderr.
+
+Add `--suggest-fixes` to enrich each failed link with likely causes and advice.
+It works with either output mode. Each JSON suggestion has a `cause`, `message`,
+and, when an existing candidate was found, an absolute `path` plus a
+`relativePath` measured from the source file's directory (for example,
+`../archive/target.org`). `relativePath` is omitted if a relative path cannot
+be represented, such as across Windows drives. Suggestions without a concrete
+target omit both path fields. Suggestions cover:
+
+- Existing absolute targets rejected by the relative-link policy.
+- Too many or too few leading `../` components.
+- Files with the same name elsewhere in the Org-roam database.
+- Unknown IDs, for which syncing the database and verifying the ID may help.
+
+Suggestions are heuristics, not guaranteed repairs. The checker never changes
+files. It probes ancestor-relative paths and existing database paths, without
+recursively searching the filesystem. Without `--suggest-fixes`, every
+`suggestedFixes` array is empty; it can also be empty when no candidate is found.
+
+The backend in `src/checker.rs` runs an ordered pipeline of database checks,
+followed by an optional pipeline in `src/suggested_fixes/mod.rs`. Each suggestion
+heuristic has its own submodule: `absolute_path`, `relative_path_level`,
+`moved_file`, and `missing_id`. The shared module handles candidate loading,
+path deduplication, and relative-path calculation. New checks and heuristics
+can be registered independently of the CLI output format.
+
+Fixes implement the `SuggestedFix` trait (`cause()` and `message()`) and
+`serde::Serialize`, and are stored as `SuggestedFixExport(Box<dyn SuggestedFix>)`.
+The trait uses the object-safe `erased-serde` serialization interface, which is
+automatically implemented for Serde-serializable types. The export wrapper
+forwards serialization directly to the concrete fix, so new fix types can add
+their own output fields without changing the report. Concrete serializers must
+include `cause` and `message` consistent with the trait methods.
 
 ## Configuration file
 
