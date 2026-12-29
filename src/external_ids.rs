@@ -72,10 +72,12 @@ fn markdown_id(content: &str, ids: &mut HashSet<String>) {
     for line in lines {
         if matches!(line.trim_end(), "---" | "...") {
             // Malformed frontmatter or non-string IDs do not authorize a link.
-            if let Ok(serde_yml::Value::Mapping(mapping)) =
-                serde_yml::from_str::<serde_yml::Value>(&yaml)
-                && let Some(serde_yml::Value::String(id)) =
-                    mapping.get(serde_yml::Value::String("id".into()))
+            // Keep YAML 1.2 strings such as `no` and `off` as string IDs.
+            let mut options = serde_saphyr::Options::default();
+            options.strict_booleans = true;
+            if let Ok(serde_json::Value::Object(mapping)) =
+                serde_saphyr::from_str_with_options::<serde_json::Value>(&yaml, options)
+                && let Some(serde_json::Value::String(id)) = mapping.get("id")
                 && !id.trim().is_empty()
             {
                 ids.insert(id.trim().to_lowercase());

@@ -70,8 +70,8 @@ fn heterogeneous_fixes_export_their_concrete_fields_without_a_wrapper() {
     let json = serde_json::to_value(&report).unwrap();
     assert_eq!(json["failedLinks"][0]["suggestedFixes"], expected);
     // Forwarding is serializer-independent, not a conversion through JSON.
-    let yaml = serde_yml::to_string(&report).unwrap();
-    let yaml_value: serde_json::Value = serde_yml::from_str(&yaml).unwrap();
+    let yaml = serde_saphyr::to_string(&report).unwrap();
+    let yaml_value: serde_json::Value = serde_saphyr::from_str(&yaml).unwrap();
     assert_eq!(yaml_value, json);
 }
 

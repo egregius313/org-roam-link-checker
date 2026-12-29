@@ -1,4 +1,4 @@
-use rusqlite::types::{FromSql, ToSql};
+use rusqlite::types::{Assign, FromSql, ToSql};
 use std::{
     env::current_dir,
     path::{Path, PathBuf},
@@ -47,9 +47,9 @@ impl<T: Into<PathBuf>> From<T> for RoamFile {
 }
 
 impl ToSql for RoamFile {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
+    fn to_sql(&self, assign: Assign<'_>) -> rusqlite::Result<()> {
         let path = format!(r#""{}""#, self.0.to_str().unwrap());
-        Ok(rusqlite::types::ToSqlOutput::from(path))
+        path.to_sql(assign)
     }
 }
 

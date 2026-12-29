@@ -100,20 +100,20 @@ fn external_id_policy_is_loaded_once_only_when_needed() {
 
 #[test]
 fn configuration_accepts_scalar_list_and_optional_defaults() {
-    let scalar: Config = serde_yml::from_str("allow-ids-from: notes").unwrap();
+    let scalar: Config = serde_saphyr::from_str("allow-ids-from: notes").unwrap();
     assert_eq!(scalar.allow_ids_from, vec![PathBuf::from("notes")]);
     assert!(!scalar.md_roam);
     let list: Config =
-        serde_yml::from_str("allow-ids-from: [notes, ../shared]\nmd_roam: true").unwrap();
+        serde_saphyr::from_str("allow-ids-from: [notes, ../shared]\nmd_roam: true").unwrap();
     assert_eq!(
         list.allow_ids_from,
         vec![PathBuf::from("notes"), PathBuf::from("../shared")]
     );
     assert!(list.md_roam);
-    let aliases: Config = serde_yml::from_str("allow_ids_from: []\nmd-roam: true").unwrap();
+    let aliases: Config = serde_saphyr::from_str("allow_ids_from: []\nmd-roam: true").unwrap();
     assert!(aliases.allow_ids_from.is_empty());
     assert!(aliases.md_roam);
-    assert!(serde_yml::from_str::<Config>("allow-ids-from: 42").is_err());
+    assert!(serde_saphyr::from_str::<Config>("allow-ids-from: 42").is_err());
 }
 
 #[test]
@@ -160,6 +160,36 @@ fn markdown_requires_opt_in_and_top_level_yaml_frontmatter_id() {
     assert_eq!(
         f.missing(&f.config(true)),
         vec!["body", "invalid", "nested", "prefix", "unclosed"]
+    );
+}
+
+#[test]
+fn markdown_ids_preserve_yaml_string_types() {
+    let f = Fixture::new();
+    for (name, yaml) in [
+        ("number", "id: 42"),
+        ("boolean", "id: true"),
+        ("null", "id: null"),
+        ("sequence", "id: [sequence]"),
+        ("mapping", "id: {nested: mapping}"),
+        ("empty", "id: '   '"),
+        ("quoted", "id: '123'"),
+        ("no", "id: no"),
+        ("off", "id: off"),
+    ] {
+        f.file(
+            &format!("external/{name}.md"),
+            &format!("---\n{yaml}\n---\n"),
+        );
+    }
+    for id in [
+        "42", "true", "null", "sequence", "mapping", "123", "no", "off",
+    ] {
+        f.id(id);
+    }
+    assert_eq!(
+        f.missing(&f.config(true)),
+        vec!["42", "mapping", "null", "sequence", "true"]
     );
 }
 
