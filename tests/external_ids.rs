@@ -176,6 +176,18 @@ fn org_drawers_require_valid_placement_and_complete_properties() {
         ("\n# comment\n:PROPERTIES:\n:ID: good\n:END:\n", true),
         ("* Heading\n  :properties:\n  :id: good\n  :end:\n", true),
         (
+            ":PROPERTIES:\n:ID: good\n:header-args:python: :session foo\n:END:\n",
+            true,
+        ),
+        (
+            ":PROPERTIES:\n:header-args:python:\t:session foo\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            ":PROPERTIES:\n:header-args:python:\n:EMPTY:\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
             "* Heading\nSCHEDULED: <2026-12-29 Tue> DEADLINE: <2026-12-30 Wed>\n:PROPERTIES:\n:ID: good\n:END:\n",
             true,
         ),
@@ -201,6 +213,11 @@ fn org_drawers_require_valid_placement_and_complete_properties() {
             "* Heading\n:PROPERTIES:\n:ID: bad\n:invalid key: value\n:END:\n",
             false,
         ),
+        (
+            ":PROPERTIES:\n:ID: bad\n:header-args:python value\n:END:\n",
+            false,
+        ),
+        (":PROPERTIES:\n:ID: bad\n:: value\n:END:\n", false),
         ("Body\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
         ("* Heading\n\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
         ("* Heading\n:PROPERTIES:\n:ID: bad\n", false),

@@ -124,11 +124,9 @@ fn org_block_marker<'a>(line: &'a str, marker: &str) -> Option<&'a str> {
 }
 
 fn org_property(line: &str) -> Option<(&str, &str)> {
-    let (key, value) = line.strip_prefix(':')?.split_once(':')?;
-    if key.is_empty()
-        || key.chars().any(char::is_whitespace)
-        || (!value.is_empty() && !value.starts_with([' ', '\t']))
-    {
+    let (name, value) = line.split_once([' ', '\t']).unwrap_or((line, ""));
+    let key = name.strip_prefix(':')?.strip_suffix(':')?;
+    if key.is_empty() || key.chars().any(char::is_whitespace) {
         return None;
     }
     Some((key, value.trim_matches([' ', '\t'])))
