@@ -19,7 +19,18 @@
         in {
           default = pkgs.mkShell {
             inputsFrom = [ (pkgs.callPackage ./package.nix { }) ];
-            packages = with pkgs; [ cargo rustc rustfmt clippy ];
+            packages = with pkgs; [
+              # Rust Toolchain
+              cargo
+              rustc
+              rustfmt
+              clippy
+
+              # Development/Issue Tracking
+              beads
+              just
+              prek
+            ];
           };
         });
     };
