@@ -70,7 +70,7 @@ fn markdown_id(content: &str, ids: &mut HashSet<String>) {
     }
     let mut yaml = String::new();
     for line in lines {
-        if matches!(line.trim(), "---" | "...") {
+        if matches!(line.trim_end(), "---" | "...") {
             // Malformed frontmatter or non-string IDs do not authorize a link.
             if let Ok(serde_yml::Value::Mapping(mapping)) =
                 serde_yml::from_str::<serde_yml::Value>(&yaml)
