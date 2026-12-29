@@ -1,7 +1,7 @@
 {
   description = "Org-roam link checker";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs = { nixpkgs, ... }:
     let
@@ -27,9 +27,9 @@
               clippy
 
               # Development/Issue Tracking
-              beads
-              just
-              prek
+              nixpkgs.legacyPackages.${system}.beads
+              nixpkgs.legacyPackages.${system}.just
+              nixpkgs.legacyPackages.${system}.prek
             ];
           };
         });
