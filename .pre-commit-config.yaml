@@ -30,20 +30,38 @@ repos:
             - "Cargo.lock"
             - ".cargo/**"
             - "rust-toolchain*"
+      - id: cargo-check
+        name: cargo check
+        entry: cargo check --workspace --locked
+        language: system
+        stages: [pre-commit]
+        always_run: false
+        pass_filenames: false
+        files:
+          glob:
+            - "**/*.rs"
+            - "**/Cargo.toml"
+            - "Cargo.lock"
+            - ".cargo/**"
+            - "rust-toolchain*"
+      - id: cargo-test
+        name: cargo test
+        language: system
+        entry: cargo test --workspace --locked
+        always_run: true
+        stages: [pre-push]
+        pass_filenames: false
       - id: nixfmt
         name: Nix formatting
         entry: nix fmt --
         language: system
         stages: [pre-commit]
         types: [nix]
-        files:
-          glob:
-            - "**/*.nix"
       - id: nix-build
         name: Nix package build
         entry: nix build path:. --no-link
         language: system
-        stages: [pre-commit]
+        stages: [pre-push]
         always_run: true
         pass_filenames: false
         files:
