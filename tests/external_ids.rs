@@ -119,7 +119,7 @@ fn configuration_accepts_scalar_list_and_optional_defaults() {
 #[test]
 fn org_ids_must_be_exact_properties_and_search_is_recursive_case_insensitive() {
     let f = Fixture::new();
-    f.file("external/sub/file.org", "Mention body-only\n:ID: outside\n:PROPERTIES:\n  :id: MiXeD\n:ID: prefix-extra\n:ID: a.b+[c]\n:END:\n:ID: after-end\n* Heading\n:PROPERTIES:\n:ID: heading-id\n:END:\n");
+    f.file("external/sub/file.org", "\u{feff}:PROPERTIES:\n  :id: MiXeD\n:ID: prefix-extra\n:ID: a.b+[c]\n:END:\nMention body-only\n:ID: outside\n:ID: after-end\n* Heading\n:PROPERTIES:\n:ID: heading-id\n:END:\n");
     for id in [
         "mixed",
         "MIXED",
@@ -137,6 +137,110 @@ fn org_ids_must_be_exact_properties_and_search_is_recursive_case_insensitive() {
         vec!["after-end", "body-only", "outside", "prefix"]
     );
     assert_eq!(f.missing(&Config::default()).len(), 8);
+}
+
+#[test]
+fn org_literal_blocks_do_not_define_ids() {
+    let f = Fixture::new();
+    let mut content = String::from(":PROPERTIES:\n:ID: file\n:END:\n");
+    for kind in ["example", "src", "export", "comment"] {
+        content.push_str(&format!(
+            "#+BeGiN_{kind} text\n:PROPERTIES:\n:ID: {kind}-only\n:END:\n#+end_quote\n#+end_{kind} not-a-terminator\n* Fake heading\n:PROPERTIES:\n:ID: {kind}-heading\n:END:\n#+EnD_{kind}\n"
+        ));
+        f.id(&format!("{kind}-only"));
+        f.id(&format!("{kind}-heading"));
+    }
+    content.push_str("* Real heading\n:PROPERTIES:\n:ID: real\n:END:\n");
+    f.file("external/blocks.org", &content);
+    f.id("file");
+    f.id("real");
+    assert_eq!(
+        f.missing(&f.config(false)),
+        vec![
+            "comment-heading",
+            "comment-only",
+            "example-heading",
+            "example-only",
+            "export-heading",
+            "export-only",
+            "src-heading",
+            "src-only",
+        ]
+    );
+}
+
+#[test]
+fn org_drawers_require_valid_placement_and_complete_properties() {
+    use link_checker::configuration::Ignore;
+    for (content, expected) in [
+        ("\n# comment\n:PROPERTIES:\n:ID: good\n:END:\n", true),
+        ("* Heading\n  :properties:\n  :id: good\n  :end:\n", true),
+        (
+            ":PROPERTIES:\n:ID: good\n:header-args:python: :session foo\n:END:\n",
+            true,
+        ),
+        (
+            ":PROPERTIES:\n:header-args:python:\t:session foo\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            ":PROPERTIES:\n:header-args:python:\n:EMPTY:\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            "* Heading\nSCHEDULED: <2026-12-29 Tue> DEADLINE: <2026-12-30 Wed>\n:PROPERTIES:\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            "* Heading\r\n\t:PROPERTIES:\r\n\t:ID:\tgood\r\n\t:END:\r\n",
+            true,
+        ),
+        (
+            "#+begin_example_extra\n* Heading\n:PROPERTIES:\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            "* Heading\nCLOSED: [2026-12-29 Tue 12:00]\n:PROPERTIES:\n:ID: good\n:END:\n",
+            true,
+        ),
+        ("#+title: Title\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
+        (
+            "* Heading\n# comment\n:PROPERTIES:\n:ID: bad\n:END:\n",
+            false,
+        ),
+        ("  * Not a heading\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
+        (
+            "* Heading\n:PROPERTIES:\n:ID: bad\n:invalid key: value\n:END:\n",
+            false,
+        ),
+        (
+            ":PROPERTIES:\n:ID: bad\n:header-args:python value\n:END:\n",
+            false,
+        ),
+        (":PROPERTIES:\n:ID: bad\n:: value\n:END:\n", false),
+        ("Body\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
+        ("* Heading\n\n:PROPERTIES:\n:ID: bad\n:END:\n", false),
+        ("* Heading\n:PROPERTIES:\n:ID: bad\n", false),
+        (
+            "* Heading\n:PROPERTIES:\n:ID: bad\nnot a property\n:END:\n",
+            false,
+        ),
+        ("* Heading\n:PROPERTIES:\n:ID: bad\n\n:END:\n", false),
+        (
+            "* Heading\n:PROPERTIES:\n:ID: bad\n* Next\n:PROPERTIES:\n:ID: good\n:END:\n",
+            true,
+        ),
+        (
+            "#+begin_example\n#+end_src\n* Fake\n:PROPERTIES:\n:ID: bad\n:END:\n",
+            false,
+        ),
+    ] {
+        let f = Fixture::new();
+        f.file("external/note.org", content);
+        let ids = f.config(false).external_ids().unwrap();
+        assert_eq!(ids.contains("good"), expected, "{content:?}");
+        assert!(!ids.contains("bad"), "{content:?}");
+    }
 }
 
 #[test]

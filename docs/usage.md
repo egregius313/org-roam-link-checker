@@ -135,8 +135,17 @@ in configuration files, are relative to the working directory. `~` and
 environment variables are not expanded.
 
 When unknown IDs exist, each external `.org` file is read once per run. Only
-`:ID:` properties inside `:PROPERTIES:` / `:END:` drawers count, including
-heading properties. With Markdown enabled, `.md` files can define a string `id`
+`:ID:` properties inside complete `:PROPERTIES:` / `:END:` drawers count.
+File-level drawers must precede other content (blank lines and comments may come
+first). Heading drawers must immediately follow the heading or its planning line
+(`SCHEDULED:`, `DEADLINE:`, or `CLOSED:`), without an intervening blank line.
+Drawer markers and property names are case-insensitive and may be indented.
+Unclosed drawers, drawers containing non-property lines, and drawer-like text in
+`example`, `src`, `export`, or `comment` blocks do not define IDs. Literal blocks
+are skipped through their matching end marker; an unclosed literal block is
+conservatively skipped through the end of the file.
+
+With Markdown enabled, `.md` files can define a string `id`
 in top-level YAML frontmatter delimited by `---` and `---` (or `...`). Plain-text
 mentions, nested frontmatter IDs, malformed frontmatter, and partial ID matches
 do not count. IDs are matched exactly, ignoring case.
