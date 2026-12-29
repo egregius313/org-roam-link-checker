@@ -33,6 +33,7 @@ automatically. See [`justfile`](../justfile) for development recipes.
 `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`, then smoke-tests
 `link-checker --help`. It runs for pull requests, pushes to `main`, version tags
 matching `v[0-9]*`, and manual dispatches. Builds do not update `flake.lock`.
+Pull requests also run `cargo build --locked` and `cargo test --locked` on Linux.
 
 Only pushes to `main` or matching version tags publish to the
 `egregius313-public` Cachix cache. Tagged builds also pin the package as
