@@ -4,14 +4,19 @@
 
 This is a single-context repository:
 
-- `GLOSSARY.md` at the repository root defines domain vocabulary.
-- `docs/adr/` contains architecture decision records.
+- `docs/GLOSSARY.md` defines domain vocabulary.
+- `docs/design.md` describes current design decisions and constraints.
+- `docs/adr/` is the location for architecture decision records when needed.
+
+Keep the glossary under `docs/`, including when using the `domain-modeling`
+skill; this repo uses that path instead of the skill's root-file convention.
 
 ## Before exploring
 
-Read `GLOSSARY.md`, then ADRs relevant to the area being investigated.
+Read `docs/GLOSSARY.md`, `docs/design.md`, then ADRs relevant to the area
+being investigated.
 
-If either location is absent, proceed silently. Domain documents are
+If a document or directory is absent, proceed silently. Domain documents are
 created lazily through the `domain-modeling` skill when terms or decisions
 are resolved.
 

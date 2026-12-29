@@ -67,8 +67,8 @@ Use Beads (`bd`) for issues. Before issue operations, read
 
 ### Domain docs
 
-Single-context: root `GLOSSARY.md` and `docs/adr/`. Before codebase
-exploration, read `docs/agents/domain.md`.
+Single-context: `docs/GLOSSARY.md`, `docs/design.md`, and `docs/adr/`.
+Before codebase exploration, read `docs/agents/domain.md`.
 
 ## Build & Test
 
