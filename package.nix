@@ -24,6 +24,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Check an Org-roam database for broken links";
+    license = lib.licenses.gpl3Plus;
     mainProgram = "link-checker";
     platforms = [
       "x86_64-linux"
