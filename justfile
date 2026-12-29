@@ -18,7 +18,7 @@ clean:
     @cargo clean
     @echo Removing result result-*
     @[ -d result ] && unlink result || true
-    @[ -d result-* ] && unlink result-* || true
+    @for result in result-*; do if [ -L "$result" ]; then unlink "$result" || exit; fi; done
 
 deepclean: clean
     nix store gc
