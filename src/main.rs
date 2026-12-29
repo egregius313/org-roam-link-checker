@@ -111,7 +111,7 @@ struct Reference {
 }
 
 impl Reference {
-    fn verify(&self, ignore: &link_checker::ignore_file::Ignore) -> bool {
+    fn verify(&self, ignore: &dyn link_checker::configuration::Ignore) -> bool {
         if ignore.exclude(&self.referenced) {
             return true;
         }
@@ -178,22 +178,22 @@ struct Args {
     #[arg(long = "roam-db")]
     org_roam_db: Option<PathBuf>,
 
-    /// Path to the ignore file
+    /// Path to the configuration file
     #[arg(short, long)]
-    ignore_file_path: Option<PathBuf>,
+    config: Option<PathBuf>,
 }
 
 fn main() -> anyhow::Result<()> {
     let Args {
-        ignore_file_path,
+        config,
         org_roam_db,
     } = Args::parse();
 
-    let ignore = {
-        use link_checker::ignore_file::{Ignore, find_ignore_file};
-        ignore_file_path
-            .or_else(|| find_ignore_file())
-            .and_then(|path| Ignore::from_file(path).ok())
+    let config = {
+        use link_checker::configuration::{Config, find_config_file};
+        config
+            .or_else(find_config_file)
+            .and_then(|path| Config::from_file(path).ok())
             .unwrap_or_default()
     };
 
@@ -208,7 +208,7 @@ fn main() -> anyhow::Result<()> {
 
     let mut failed = false;
     for reference in references {
-        if !reference.verify(&ignore) {
+        if !reference.verify(&config) {
             println!(
                 "Broken link: {} -> {}",
                 reference.source.display(),

@@ -7,7 +7,7 @@ Org files directly, so sync the Org-roam database before running it.
 ## Usage
 
 ```text
-link-checker [--roam-db <db-path>] [-i <ignore-file>]
+link-checker [--roam-db <db-path>] [-c <config-file>]
 ```
 
 The executable can be built and run with Cargo. Building requires Rust (edition
@@ -38,15 +38,20 @@ looks in the current working directory, then each parent directory, and uses the
 first file found. Alternatively, specify a file explicitly:
 
 ```sh
-link-checker -i ../.link_checker.yml
+link-checker --config ../.link_checker.yml
 ```
 
-The long form is `--ignore-file-path`.
+The short form is `-c`.
 
 An explicit path is relative to the current working directory. If no file is
 found, or the selected file cannot be read or parsed, the checker silently uses
-an empty ignore list. It does not fall back to another file after a selected
-file fails to load.
+a default configuration with an empty ignore list. It does not fall back to
+another file after a selected file fails to load.
+
+The `configuration` module owns configuration loading and discovery through
+`Config::from_file` and `find_config_file`. `Config` implements the `Ignore`
+trait (`exclude(&Path)`), so the checker depends only on the ignore policy,
+not on YAML or the concrete configuration type.
 
 ### Ignored paths
 
