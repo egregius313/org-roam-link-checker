@@ -10,17 +10,6 @@ Org files directly, so sync the Org-roam database before running it.
 link-checker [--roam-db <db-path>] [-c <config-file>] [--json] [--suggest-fixes]
 ```
 
-The executable can be built and run with Cargo. Building requires Rust (edition
-2024) and a SQLite development library.
-
-### Nix
-
-The flake supports x86_64 Linux, aarch64 Linux, and aarch64 macOS. With Nix
-flakes enabled, use `nix build` to build the executable or `nix run . -- --help`
-to run it. `nix develop` provides Rust, Cargo, and the SQLite build dependencies;
-run `cargo test --locked` inside the shell. Alternatively, with direnv and its
-Nix integration installed, run `direnv allow` to enter the shell automatically.
-
 Use `--roam-db <PATH>` to select a database. Otherwise, the checker searches
 `~/.emacs.d`, `~/.config/emacs`, then `$XDG_CONFIG_HOME/emacs` for
 `.local/cache/org-roam.db`, using the first database found.
@@ -127,3 +116,15 @@ same relative or absolute destination form as the link. Ignoring a file path
 does not suppress unknown-ID reports.
 
 For an empty list, use `ignored_paths: []`.
+
+### Local Development
+
+Supported Architectures:
+- x64_64-linux
+- aarch64-linux
+- aarch64-darwin
+
+```sh
+nix develop
+just setup
+```

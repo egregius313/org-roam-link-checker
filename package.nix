@@ -18,6 +18,10 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "Check an Org-roam database for broken links";
     mainProgram = "link-checker";
-    platforms = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
   };
 }

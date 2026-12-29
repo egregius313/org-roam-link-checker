@@ -1,0 +1,59 @@
+# prek owns Git's hook entry points; Beads scripts live in .beads/hooks/.
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+  - post-checkout
+  - post-merge
+  - prepare-commit-msg
+
+repos:
+  - repo: local
+    hooks:
+      - id: beads-pre-commit
+        name: Beads pre-commit
+        entry: .beads/hooks/pre-commit
+        language: system
+        stages: [pre-commit]
+        always_run: true
+        pass_filenames: false
+      - id: nixfmt
+        name: Nix formatting
+        entry: nix fmt --
+        language: system
+        stages: [pre-commit]
+        types: [nix]
+      - id: nix-build
+        name: Nix package build
+        entry: nix build path:. --no-link
+        language: system
+        stages: [pre-commit]
+        always_run: true
+        pass_filenames: false
+      - id: beads-pre-push
+        name: Beads pre-push
+        entry: sh -c 'exec .beads/hooks/pre-push "$PRE_COMMIT_REMOTE_NAME" "$PRE_COMMIT_REMOTE_URL"'
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+      - id: beads-post-checkout
+        name: Beads post-checkout
+        entry: sh -c 'exec .beads/hooks/post-checkout "$PRE_COMMIT_FROM_REF" "$PRE_COMMIT_TO_REF" "$PRE_COMMIT_CHECKOUT_TYPE"'
+        language: system
+        stages: [post-checkout]
+        always_run: true
+        pass_filenames: false
+      - id: beads-post-merge
+        name: Beads post-merge
+        entry: sh -c 'exec .beads/hooks/post-merge "$PRE_COMMIT_IS_SQUASH_MERGE"'
+        language: system
+        stages: [post-merge]
+        always_run: true
+        pass_filenames: false
+      - id: beads-prepare-commit-msg
+        name: Beads prepare-commit-msg
+        entry: sh -c 'exec .beads/hooks/prepare-commit-msg "$@" "$PRE_COMMIT_COMMIT_MSG_SOURCE" "$PRE_COMMIT_COMMIT_OBJECT_NAME"' --
+        language: system
+        stages: [prepare-commit-msg]
+        always_run: true
+        pass_filenames: true
