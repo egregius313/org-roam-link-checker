@@ -185,7 +185,8 @@ struct Args {
 
 fn main() -> anyhow::Result<()> {
     let Args {
-        ignore_file_path, ..
+        ignore_file_path,
+        org_roam_db,
     } = Args::parse();
 
     let ignore = {
@@ -196,7 +197,10 @@ fn main() -> anyhow::Result<()> {
             .unwrap_or_default()
     };
 
-    let db_path = resolve_org_roam_db_path()?;
+    let db_path = match org_roam_db {
+        Some(path) => path,
+        None => resolve_org_roam_db_path()?,
+    };
 
     let conn = rusqlite::Connection::open(db_path)?;
 

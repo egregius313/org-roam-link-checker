@@ -21,9 +21,9 @@ to run it. `nix develop` provides Rust, Cargo, and the SQLite build dependencies
 run `cargo test --locked` inside the shell. Alternatively, with direnv and its
 Nix integration installed, run `direnv allow` to enter the shell automatically.
 
-The checker expects the database at `~/.emacs.d/.local/cache/org-roam.db`.
-Although `--roam-db <PATH>` is accepted by the CLI, it is currently ignored;
-the default location is always used.
+Use `--roam-db <PATH>` to select a database. Otherwise, the checker searches
+`~/.emacs.d`, `~/.config/emacs`, then `$XDG_CONFIG_HOME/emacs` for
+`.local/cache/org-roam.db`, using the first database found.
 
 Relative file-link destinations are checked relative to the source file's
 directory. Absolute destinations are reported as broken unless ignored, even
