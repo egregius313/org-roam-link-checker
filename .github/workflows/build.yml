@@ -1,0 +1,70 @@
+name: Build and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-24.04
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: cachix/cachix-action@v18
+        with:
+          name: egregius313-public
+          skipPush: true
+
+      - name: Build package
+        id: build
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          path=$(nix build -L --no-update-lock-file --print-out-paths \
+            ".#packages.${SYSTEM}.default")
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+
+      - name: Verify executable
+        env:
+          STORE_PATH: ${{ steps.build.outputs.path }}
+        run: |
+          test -x "$STORE_PATH/bin/link-checker"
+          "$STORE_PATH/bin/link-checker" --help
+
+      - name: Publish to Cachix
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          STORE_PATH: ${{ steps.build.outputs.path }}
+        run: cachix push egregius313-public "$STORE_PATH"
+
+      - name: Pin release in Cachix
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          SYSTEM: ${{ matrix.system }}
+          STORE_PATH: ${{ steps.build.outputs.path }}
+        run: cachix pin egregius313-public "org-roam-link-checker-${TAG}-${SYSTEM}" "$STORE_PATH"
