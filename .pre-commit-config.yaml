@@ -16,12 +16,29 @@ repos:
         stages: [pre-commit]
         always_run: true
         pass_filenames: false
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --check
+        language: system
+        stages: [pre-commit]
+        always_run: false
+        pass_filenames: false
+        files:
+          glob:
+            - "**/*.rs"
+            - "**/Cargo.toml"
+            - "Cargo.lock"
+            - ".cargo/**"
+            - "rust-toolchain*"
       - id: nixfmt
         name: Nix formatting
         entry: nix fmt --
         language: system
         stages: [pre-commit]
         types: [nix]
+        files:
+          glob:
+            - "**/*.nix"
       - id: nix-build
         name: Nix package build
         entry: nix build path:. --no-link
@@ -29,6 +46,14 @@ repos:
         stages: [pre-commit]
         always_run: true
         pass_filenames: false
+        files:
+          glob:
+            - "**/*.nix"
+            - "flake.lock"
+            - "**/*.rs"
+            - "**/Cargo.toml"
+            - "Cargo.lock"
+            - ".cargo/**"
       - id: beads-pre-push
         name: Beads pre-push
         entry: sh -c 'exec .beads/hooks/pre-push "$PRE_COMMIT_REMOTE_NAME" "$PRE_COMMIT_REMOTE_URL"'
