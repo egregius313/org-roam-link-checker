@@ -4,7 +4,14 @@ use link_checker::{
     roam_db::resolve_org_roam_db_path,
 };
 
-fn main() -> Result<(), link_checker::errors::AppError> {
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("Error: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), link_checker::errors::AppError> {
     let args = Args::parse();
     let config = load_configuration(&args);
     let Args {
