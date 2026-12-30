@@ -21,7 +21,7 @@ pub struct Args {
     pub allow_ids_from: Vec<PathBuf>,
 
     /// Also search Markdown YAML frontmatter for external IDs
-    #[arg(long)]
+    #[arg(long = "md-roam")]
     pub md_roam: bool,
 
     /// Path to the configuration file

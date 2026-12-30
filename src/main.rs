@@ -1,28 +1,18 @@
 use clap::Parser;
-use link_checker::{configuration::cli::Args, roam_db::resolve_org_roam_db_path};
+use link_checker::{
+    configuration::{cli::Args, load_configuration},
+    roam_db::resolve_org_roam_db_path,
+};
 
 fn main() -> anyhow::Result<()> {
+    let args = Args::parse();
+    let config = load_configuration(&args);
     let Args {
-        config,
         org_roam_db,
         json,
         suggest_fixes,
-        allow_ids_from,
-        md_roam,
-    } = Args::parse();
-
-    let mut config = {
-        use link_checker::configuration::{Config, find_config_file};
-        config
-            .or_else(find_config_file)
-            .and_then(|path| Config::from_file(path).ok())
-            .unwrap_or_default()
-    };
-
-    if !allow_ids_from.is_empty() {
-        config.allow_ids_from = allow_ids_from;
-    }
-    config.md_roam |= md_roam;
+        ..
+    } = args;
 
     let db_path = match org_roam_db {
         Some(path) => path,

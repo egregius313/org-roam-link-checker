@@ -19,7 +19,7 @@ pub struct Config {
         deserialize_with = "directories"
     )]
     pub allow_ids_from: Vec<PathBuf>,
-    #[serde(alias = "md-roam")]
+    #[serde(rename = "md-roam", alias = "md_roam")]
     pub md_roam: bool,
 }
 

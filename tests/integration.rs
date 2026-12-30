@@ -17,6 +17,7 @@ mod filters {
 mod configuration {
     mod cli;
     mod config_files;
+    mod loading;
 }
 
 mod roam_db {

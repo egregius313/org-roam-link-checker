@@ -104,8 +104,15 @@ over enforcing a closed, uniform set of fix fields.
 [`src/configuration/config_files.rs`](../src/configuration/config_files.rs) owns
 configuration parsing and discovery through `Config::from_file` and
 `find_config_file`. [`configuration/cli.rs`](../src/configuration/cli.rs) defines
-the CLI options, while [`roam_db`](../src/roam_db/mod.rs) owns database path
-discovery and the quoted `RoamFile` storage type. `Config` implements
+the CLI options. [`configuration::load_configuration`](../src/configuration/mod.rs)
+selects an explicit or discovered file, loads it (using defaults on failure),
+and applies CLI overrides. CLI directories replace configured directories;
+`--md-roam` enables Markdown without disabling a configured `true`. The canonical
+YAML key is `md-roam`, with `md_roam` retained as an alias. The binary calls this
+loader rather than duplicating merge logic.
+
+[`roam_db`](../src/roam_db/mod.rs) owns database path discovery and the quoted
+`RoamFile` storage type. `Config` implements
 `Ignore`: file-path exclusions are exposed through `exclude(&Path)` and external
 ID definitions through `external_ids()`.
 

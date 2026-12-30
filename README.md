@@ -38,7 +38,7 @@ Configuration is read from `.link_checker.yml`, or selected with `--config`:
 ignored_paths:
   - ../shared/optional.org
 allow-ids-from: ../other-notes
-md_roam: false
+md-roam: false
 ```
 
 Broken file links cause exit status 1. Unknown IDs are reported but do not by

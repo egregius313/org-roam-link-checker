@@ -29,13 +29,13 @@ fn configuration_accepts_scalar_list_and_optional_defaults() {
     assert_eq!(scalar.allow_ids_from, vec![PathBuf::from("notes")]);
     assert!(!scalar.md_roam);
     let list: Config =
-        serde_saphyr::from_str("allow-ids-from: [notes, ../shared]\nmd_roam: true").unwrap();
+        serde_saphyr::from_str("allow-ids-from: [notes, ../shared]\nmd-roam: true").unwrap();
     assert_eq!(
         list.allow_ids_from,
         vec![PathBuf::from("notes"), PathBuf::from("../shared")]
     );
     assert!(list.md_roam);
-    let aliases: Config = serde_saphyr::from_str("allow_ids_from: []\nmd-roam: true").unwrap();
+    let aliases: Config = serde_saphyr::from_str("allow_ids_from: []\nmd_roam: true").unwrap();
     assert!(aliases.allow_ids_from.is_empty());
     assert!(aliases.md_roam);
     assert!(serde_saphyr::from_str::<Config>("allow-ids-from: 42").is_err());
