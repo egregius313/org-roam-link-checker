@@ -1,8 +1,6 @@
+pub use crate::errors::RoamFileError;
 use rusqlite::types::{Assign, FromSql, ToSql};
-use std::{
-    env::current_dir,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 /// A wrapper around [`PathBuf`] to represent a file in the org-roam system.
 ///
@@ -26,29 +24,53 @@ impl AsRef<Path> for RoamFile {
     }
 }
 
-impl<T: Into<PathBuf>> From<T> for RoamFile {
-    fn from(p: T) -> Self {
-        #[inline(always)]
-        fn try_from<T: Into<PathBuf>>(p: T) -> Result<RoamFile, std::io::Error> {
-            let path: PathBuf = p.into();
+impl RoamFile {
+    /// Keep absolute paths as supplied; resolve existing relative paths.
+    pub fn try_new(path: impl Into<PathBuf>) -> Result<Self, RoamFileError> {
+        let path = path.into();
+        if path.is_absolute() {
+            return Ok(Self(path));
+        }
+        Ok(Self(path.canonicalize().map_err(|source| (path, source))?))
+    }
 
-            if path.is_absolute() {
-                return Ok(RoamFile(path));
-            }
-            let file_name = path.canonicalize()?;
-            let expanded_path = current_dir()?.join(file_name);
-            Ok(RoamFile(expanded_path))
-        }
-        match try_from(p) {
-            Ok(rf) => rf,
-            Err(e) => panic!("Failed to convert to RoamFile: {}", e),
-        }
+    fn from_sql_text(bytes: &[u8]) -> Result<Self, RoamFileError> {
+        let text = std::str::from_utf8(bytes)?;
+        let text = text
+            .strip_prefix('"')
+            .and_then(|text| text.strip_suffix('"'))
+            .ok_or(RoamFileError::MissingQuotes)?;
+        Ok(Self(PathBuf::from(text)))
+    }
+}
+
+impl TryFrom<PathBuf> for RoamFile {
+    type Error = RoamFileError;
+    fn try_from(path: PathBuf) -> Result<Self, Self::Error> {
+        Self::try_new(path)
+    }
+}
+
+impl TryFrom<&Path> for RoamFile {
+    type Error = RoamFileError;
+    fn try_from(path: &Path) -> Result<Self, Self::Error> {
+        Self::try_new(path)
+    }
+}
+
+impl TryFrom<&str> for RoamFile {
+    type Error = RoamFileError;
+    fn try_from(path: &str) -> Result<Self, Self::Error> {
+        Self::try_new(path)
     }
 }
 
 impl ToSql for RoamFile {
     fn to_sql(&self, assign: Assign<'_>) -> rusqlite::Result<()> {
-        let path = format!(r#""{}""#, self.0.to_str().unwrap());
+        let text = self.0.to_str().ok_or_else(|| RoamFileError::NonUtf8 {
+            path: self.0.clone(),
+        })?;
+        let path = format!(r#""{}""#, text);
         path.to_sql(assign)
     }
 }
@@ -61,12 +83,6 @@ impl FromSql for RoamFile {
             return Err(InvalidType);
         };
 
-        let s = std::str::from_utf8(s).map_err(|_| InvalidType)?;
-        let s = s
-            .strip_prefix('"')
-            .ok_or(InvalidType)?
-            .strip_suffix('"')
-            .ok_or(InvalidType)?;
-        Ok(RoamFile(PathBuf::from(s)))
+        Ok(Self::from_sql_text(s)?)
     }
 }

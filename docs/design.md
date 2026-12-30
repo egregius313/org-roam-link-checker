@@ -119,6 +119,51 @@ ID definitions through `external_ids()`.
 The checker accepts an ignore policy rather than knowing about YAML loading.
 Other callers can supply a policy without constructing a configuration file.
 
+## Typed failures
+
+[`src/errors.rs`](../src/errors.rs) enumerates failures with `thiserror`, keeping
+paths and underlying errors available through `std::error::Error::source`.
+Module seams return specific enums rather than `anyhow::Result`:
+
+| Seam | Error | Distinctions |
+| --- | --- | --- |
+| `Config::from_file` | `ConfigError` | read versus YAML parse, including path |
+| external ID indexing / `Ignore::external_ids` | `ExternalIdError` | invalid root, walk, resolve, read |
+| checks | `CheckError` | file versus ID database checks |
+| filters | `FilterError` | external indexing failure |
+| fixes | `FixError` | database candidate lookup |
+| `pipeline::check` | `PipelineError` | checks, filters, or fixes stage |
+| database discovery | `DbDiscoveryError` | no candidate locations versus no database found |
+| `RoamFile::try_new` | `RoamFileError` | failed relative-path resolution |
+| executable | `AppError` | discovery, database open, pipeline, JSON output |
+
+`RoamFile::try_new` replaces the old panicking `From` conversion. SQL conversion
+traits retain rusqlite's required error types, with typed `RoamFileError` sources
+for non-UTF-8 paths and malformed quoted database strings. SQL checks and candidate
+queries use rusqlite's typed errors internally; `FileCheckError` and
+`IdCheckError` distinguish the check and derive `From<rusqlite::Error>`.
+`CheckError` then derives conversions from those distinct errors, so ordered
+checks propagate with `?` instead of a separate error-mapping registry.
+Tests match variants and inspect source chains rather than relying only on
+formatted strings.
+
+Contextual `From<(PathBuf, Source)>` conversions are provided where the source
+uniquely identifies the operation: configuration read/parse, directory walking,
+path resolution, and database opening. Call sites attach the path and let `?`
+select the typed variant. External note reads and resolutions both originate in
+`io::Error`, so those mappings remain explicit rather than assigning an
+ambiguous blanket conversion.
+
+`RoamFile` supports `TryFrom<PathBuf>`, `TryFrom<&Path>`, and `TryFrom<&str>` as
+well as `try_new`. `RoamFileError` converts into rusqlite's SQL-binding and
+SQL-reading error types without losing the underlying typed source, letting
+SQL adapters use `?` instead of repeated manual boxing.
+
+This does not change intentional suppression policies: `load_configuration`
+still falls back to defaults on read/parse failure, malformed external frontmatter
+still does not define an ID, and unavailable suggestion candidates are skipped.
+Callers needing strict configuration handling can use `Config::from_file`.
+
 ## Existing checking policies
 
 - Relative file destinations resolve from the source file's directory. Absolute

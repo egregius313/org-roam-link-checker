@@ -5,10 +5,11 @@ pub mod ignored_paths;
 
 use crate::{configuration::Ignore, pipeline::AlertQueue};
 
-type Filter = fn(&dyn Ignore, AlertQueue) -> anyhow::Result<AlertQueue>;
+pub use crate::errors::FilterError;
+type Filter = fn(&dyn Ignore, AlertQueue) -> Result<AlertQueue, FilterError>;
 const FILTERS: &[Filter] = &[ignored_paths::apply, allowed_external_ids::apply];
 
-pub(crate) fn run(ignore: &dyn Ignore, mut input: AlertQueue) -> anyhow::Result<AlertQueue> {
+pub(crate) fn run(ignore: &dyn Ignore, mut input: AlertQueue) -> Result<AlertQueue, FilterError> {
     for filter in FILTERS {
         input = filter(ignore, input)?;
     }

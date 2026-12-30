@@ -68,6 +68,8 @@ impl SuggestedFix for PathFix {
     }
 }
 
+pub use crate::errors::FixError;
+
 type Suggestion = fn(&mut FailedLink, &[PathBuf], &mut BTreeSet<PathBuf>);
 
 /// Ordered fix heuristics, each examining one surviving alert.
@@ -79,7 +81,7 @@ const SUGGESTIONS: &[Suggestion] = &[
 ];
 
 /// Read surviving alerts from the input queue and write enriched alerts in order.
-pub(crate) fn suggest(conn: &Connection, mut input: AlertQueue) -> anyhow::Result<AlertQueue> {
+pub(crate) fn suggest(conn: &Connection, mut input: AlertQueue) -> Result<AlertQueue, FixError> {
     if input.is_empty() {
         return Ok(input);
     }
@@ -95,10 +97,10 @@ pub(crate) fn suggest(conn: &Connection, mut input: AlertQueue) -> anyhow::Resul
     Ok(output)
 }
 
-fn known_files(conn: &Connection) -> anyhow::Result<Vec<PathBuf>> {
+fn known_files(conn: &Connection) -> rusqlite::Result<Vec<PathBuf>> {
     let mut stmt = conn.prepare("SELECT DISTINCT file FROM nodes ORDER BY file")?;
     let rows = stmt.query_map([], |row| Ok(row.get::<_, RoamFile>(0)?.as_ref().to_owned()))?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    rows.collect::<Result<_, _>>()
 }
 
 fn add_path(

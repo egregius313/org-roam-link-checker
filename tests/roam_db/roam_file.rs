@@ -8,7 +8,7 @@ fn sql_binding_preserves_quoted_paths_and_round_trips() {
         .unwrap();
 
     for path in ["/notes/example.org", "/notes/日本語 note.org"] {
-        let file = RoamFile::from(path);
+        let file = RoamFile::try_new(path).unwrap();
         conn.execute("INSERT INTO nodes (file) VALUES (?1)", [&file])
             .unwrap();
 

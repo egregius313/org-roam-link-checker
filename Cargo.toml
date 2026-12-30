@@ -5,7 +5,7 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-anyhow = "1.0.100"
+thiserror = "2.0"
 clap = { version = "4.5.50", features = ["derive"] }
 erased-serde = "0.4"
 ignore = "0.4"

@@ -4,7 +4,7 @@ use link_checker::{
     roam_db::resolve_org_roam_db_path,
 };
 
-fn main() -> anyhow::Result<()> {
+fn main() -> Result<(), link_checker::errors::AppError> {
     let args = Args::parse();
     let config = load_configuration(&args);
     let Args {
@@ -19,7 +19,7 @@ fn main() -> anyhow::Result<()> {
         None => resolve_org_roam_db_path()?,
     };
 
-    let conn = rusqlite::Connection::open(db_path)?;
+    let conn = rusqlite::Connection::open(&db_path).map_err(|source| (db_path, source))?;
 
     let report = link_checker::pipeline::check(&conn, &config, suggest_fixes)?;
     if json {

@@ -2,6 +2,7 @@
 pub mod cli;
 pub mod config_files;
 
+pub use crate::errors::{ConfigError, ExternalIdError};
 pub use config_files::{Config, find_config_file};
 use std::{collections::HashSet, path::Path};
 
@@ -29,7 +30,7 @@ pub trait Ignore {
     fn exclude(&self, path: &Path) -> bool;
 
     /// Loaded at most once per check, and only if ID alerts exist.
-    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+    fn external_ids(&self) -> Result<HashSet<String>, ExternalIdError> {
         Ok(HashSet::new())
     }
 }

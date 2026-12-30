@@ -5,14 +5,12 @@ pub mod id;
 use crate::pipeline::AlertQueue;
 use rusqlite::Connection;
 
-type Check = fn(&Connection, &mut AlertQueue) -> anyhow::Result<()>;
-const CHECKS: &[Check] = &[file::check, id::check];
+pub use crate::errors::CheckError;
 
-pub(crate) fn run(conn: &Connection) -> anyhow::Result<AlertQueue> {
+pub(crate) fn run(conn: &Connection) -> Result<AlertQueue, CheckError> {
     let mut alerts = AlertQueue::new();
-    for check in CHECKS {
-        check(conn, &mut alerts)?;
-    }
+    file::check(conn, &mut alerts)?;
+    id::check(conn, &mut alerts)?;
     Ok(alerts)
 }
 

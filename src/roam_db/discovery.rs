@@ -1,10 +1,10 @@
-use anyhow::ensure;
+pub use crate::errors::DbDiscoveryError;
 use std::{
     env::{home_dir, var_os},
     path::PathBuf,
 };
 
-pub fn resolve_org_roam_db_path() -> anyhow::Result<PathBuf> {
+pub fn resolve_org_roam_db_path() -> Result<PathBuf, DbDiscoveryError> {
     let xdg_config = var_os("XDG_CONFIG_HOME")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from);
@@ -14,7 +14,7 @@ pub fn resolve_org_roam_db_path() -> anyhow::Result<PathBuf> {
 fn resolve_org_roam_db_path_in(
     home: Option<PathBuf>,
     xdg_config: Option<PathBuf>,
-) -> anyhow::Result<PathBuf> {
+) -> Result<PathBuf, DbDiscoveryError> {
     let mut emacs_dirs = Vec::new();
     if let Some(home) = home {
         emacs_dirs.push(home.join(".emacs.d"));
@@ -28,23 +28,15 @@ fn resolve_org_roam_db_path_in(
         .into_iter()
         .map(|dir| dir.join(".local/cache/org-roam.db"))
         .collect();
-    ensure!(
-        !candidates.is_empty(),
-        "Org-roam database not found; checked: no locations (home and XDG_CONFIG_HOME unavailable)"
-    );
+    if candidates.is_empty() {
+        return Err(DbDiscoveryError::NoLocations);
+    }
     candidates
         .iter()
         .find(|path| path.exists())
         .cloned()
-        .ok_or_else(|| {
-            anyhow::anyhow!(
-                "Org-roam database not found; checked: {}",
-                candidates
-                    .iter()
-                    .map(|p| p.display().to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
+        .ok_or(DbDiscoveryError::NotFound {
+            checked: candidates,
         })
 }
 
@@ -90,7 +82,9 @@ mod tests {
         let xdg = dir.0.join("xdg");
         let resolve = || resolve_org_roam_db_path_in(Some(home.clone()), Some(xdg.clone()));
 
-        assert!(resolve().is_err());
+        assert!(
+            matches!(resolve(), Err(DbDiscoveryError::NotFound { checked }) if checked.len() == 3)
+        );
         let xdg_db = dir.create_db("xdg/emacs");
         assert_eq!(resolve().unwrap(), xdg_db);
         let config_db = dir.create_db("home/.config/emacs");
@@ -101,6 +95,9 @@ mod tests {
             resolve_org_roam_db_path_in(None, Some(xdg)).unwrap(),
             xdg_db
         );
-        assert!(resolve_org_roam_db_path_in(None, None).is_err());
+        assert!(matches!(
+            resolve_org_roam_db_path_in(None, None),
+            Err(DbDiscoveryError::NoLocations)
+        ));
     }
 }

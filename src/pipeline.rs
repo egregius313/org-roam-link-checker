@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 
 /// FIFO transport between stages; only report aggregation collects a Vec.
 pub(crate) type AlertQueue = VecDeque<Alert>;
+pub use crate::errors::PipelineError;
 
 /// Discover and verify links, suppress alerts, then optionally find fixes.
 /// Only surviving alerts are enriched and aggregated into the report.
@@ -18,7 +19,7 @@ pub fn check(
     conn: &Connection,
     ignore: &dyn Ignore,
     suggest_fixes: bool,
-) -> anyhow::Result<Report> {
+) -> Result<Report, PipelineError> {
     let checked = checks::run(conn)?;
     let filtered = filters::run(ignore, checked)?;
     let fixed = if suggest_fixes {
@@ -40,7 +41,7 @@ mod tests {
         fn exclude(&self, path: &Path) -> bool {
             path == Path::new("ignored.org")
         }
-        fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+        fn external_ids(&self) -> Result<HashSet<String>, crate::errors::ExternalIdError> {
             self.0.set(self.0.get() + 1);
             Ok(HashSet::from(["approved".into()]))
         }

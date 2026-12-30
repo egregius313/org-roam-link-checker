@@ -72,7 +72,7 @@ fn external_id_policy_is_loaded_once_only_when_needed() {
         fn exclude(&self, _: &Path) -> bool {
             false
         }
-        fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+        fn external_ids(&self) -> Result<HashSet<String>, link_checker::errors::ExternalIdError> {
             self.0.set(self.0.get() + 1);
             Ok(HashSet::from(["ONE".into(), "two".into()]))
         }

@@ -7,6 +7,7 @@ mod checks {
     mod id;
 }
 
+mod errors;
 mod pipeline;
 mod report;
 

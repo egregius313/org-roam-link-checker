@@ -3,8 +3,10 @@ use crate::{configuration::Ignore, pipeline::AlertQueue, report::LinkKind};
 use std::collections::HashSet;
 
 pub(crate) use super::external_ids::load;
+pub use crate::errors::ExternalIdError;
+use crate::errors::FilterError;
 
-pub(super) fn apply(ignore: &dyn Ignore, mut input: AlertQueue) -> anyhow::Result<AlertQueue> {
+pub(super) fn apply(ignore: &dyn Ignore, mut input: AlertQueue) -> Result<AlertQueue, FilterError> {
     if !input.iter().any(|alert| alert.kind == LinkKind::Id) {
         return Ok(input);
     }

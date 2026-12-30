@@ -1,5 +1,6 @@
 pub mod checks;
 pub mod configuration;
+pub mod errors;
 pub mod filters;
 pub mod pipeline;
 pub mod report;

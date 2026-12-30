@@ -55,7 +55,7 @@ fn filters_only_initial_alerts_and_fixes_only_survivors() {
             assert_ne!(path, Path::new("source.org"));
             path == Path::new("optional.org")
         }
-        fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
+        fn external_ids(&self) -> Result<HashSet<String>, link_checker::errors::ExternalIdError> {
             self.lookups.set(self.lookups.get() + 1);
             Ok(HashSet::from(["APPROVED".into()]))
         }

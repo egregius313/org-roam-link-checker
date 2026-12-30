@@ -1,4 +1,5 @@
 //! Verify database file links without applying suppression policy.
+pub use crate::errors::FileCheckError;
 use crate::{
     RoamFile,
     pipeline::AlertQueue,
@@ -7,7 +8,7 @@ use crate::{
 use rusqlite::Connection;
 use std::path::Path;
 
-pub(super) fn check(conn: &Connection, alerts: &mut AlertQueue) -> anyhow::Result<()> {
+pub(super) fn check(conn: &Connection, alerts: &mut AlertQueue) -> Result<(), FileCheckError> {
     let mut stmt = conn.prepare(
         r#"SELECT nodes.file, links.dest FROM nodes JOIN links ON nodes.id = links.source
            WHERE links.type = '"file"' ORDER BY nodes.file, links.dest"#,
