@@ -1,5 +1,5 @@
 use super::add_path;
-use crate::checker::{FailedLink, LinkKind};
+use crate::report::{FailedLink, LinkKind};
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 

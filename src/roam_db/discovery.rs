@@ -1,0 +1,103 @@
+pub use crate::errors::DbDiscoveryError;
+use std::{
+    env::{home_dir, var_os},
+    path::PathBuf,
+};
+
+pub fn resolve_org_roam_db_path() -> Result<PathBuf, DbDiscoveryError> {
+    let xdg_config = var_os("XDG_CONFIG_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    resolve_org_roam_db_path_in(home_dir(), xdg_config)
+}
+
+fn resolve_org_roam_db_path_in(
+    home: Option<PathBuf>,
+    xdg_config: Option<PathBuf>,
+) -> Result<PathBuf, DbDiscoveryError> {
+    let mut emacs_dirs = Vec::new();
+    if let Some(home) = home {
+        emacs_dirs.push(home.join(".emacs.d"));
+        emacs_dirs.push(home.join(".config").join("emacs"));
+    }
+    if let Some(xdg_config) = xdg_config {
+        emacs_dirs.push(xdg_config.join("emacs"));
+    }
+
+    let candidates: Vec<_> = emacs_dirs
+        .into_iter()
+        .map(|dir| dir.join(".local/cache/org-roam.db"))
+        .collect();
+    if candidates.is_empty() {
+        return Err(DbDiscoveryError::NoLocations);
+    }
+    candidates
+        .iter()
+        .find(|path| path.exists())
+        .cloned()
+        .ok_or(DbDiscoveryError::NotFound {
+            checked: candidates,
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
+
+    struct TestDir(PathBuf);
+
+    impl TestDir {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "link-checker-{}-{}",
+                std::process::id(),
+                NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+
+        fn create_db(&self, relative: &str) -> PathBuf {
+            let path = self.0.join(relative).join(".local/cache/org-roam.db");
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "").unwrap();
+            path
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn searches_all_locations_in_order() {
+        let dir = TestDir::new();
+        let home = dir.0.join("home");
+        let xdg = dir.0.join("xdg");
+        let resolve = || resolve_org_roam_db_path_in(Some(home.clone()), Some(xdg.clone()));
+
+        assert!(
+            matches!(resolve(), Err(DbDiscoveryError::NotFound { checked }) if checked.len() == 3)
+        );
+        let xdg_db = dir.create_db("xdg/emacs");
+        assert_eq!(resolve().unwrap(), xdg_db);
+        let config_db = dir.create_db("home/.config/emacs");
+        assert_eq!(resolve().unwrap(), config_db);
+        let legacy_db = dir.create_db("home/.emacs.d");
+        assert_eq!(resolve().unwrap(), legacy_db);
+        assert_eq!(
+            resolve_org_roam_db_path_in(None, Some(xdg)).unwrap(),
+            xdg_db
+        );
+        assert!(matches!(
+            resolve_org_roam_db_path_in(None, None),
+            Err(DbDiscoveryError::NoLocations)
+        ));
+    }
+}

@@ -118,7 +118,7 @@ allow-ids-from: ../shared-notes
 allow-ids-from:
   - ../shared-notes
   - /home/me/archive
-md_roam: true
+md-roam: true
 ```
 
 The equivalent CLI options support multiple or repeated directories:
@@ -129,8 +129,8 @@ link-checker --allow-ids-from ../shared-notes --allow-ids-from /home/me/archive
 ```
 
 CLI directories replace the configured list. `--md-roam` enables Markdown
-searching in addition to `md_roam: true` (default: false). `allow_ids_from` and
-`md-roam` are accepted as YAML aliases. Relative directory paths, including those
+searching in addition to `md-roam: true` (default: false). `allow_ids_from` and
+`md_roam` are accepted as YAML aliases. Relative directory paths, including those
 in configuration files, are relative to the working directory. `~` and
 environment variables are not expanded.
 

@@ -6,16 +6,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_saphyr::from_reader;
 
-/// The ignore policy needed by link checks, independent of configuration loading.
-pub trait Ignore {
-    fn exclude(&self, path: &Path) -> bool;
-
-    /// IDs defined outside the database that should not be reported as missing.
-    /// Called at most once per check, and only when unknown database IDs exist.
-    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
-        Ok(HashSet::new())
-    }
-}
+use super::Ignore;
+use crate::errors::{ConfigError, ExternalIdError};
 
 /// Application configuration stored in `.link_checker.yml`.
 #[derive(Deserialize, Default)]
@@ -28,7 +20,7 @@ pub struct Config {
         deserialize_with = "directories"
     )]
     pub allow_ids_from: Vec<PathBuf>,
-    #[serde(alias = "md-roam")]
+    #[serde(rename = "md-roam", alias = "md_roam")]
     pub md_roam: bool,
 }
 
@@ -48,9 +40,10 @@ fn directories<'de, D: serde::Deserializer<'de>>(
 }
 
 impl Config {
-    pub fn from_file<P: AsRef<Path>>(file: P) -> anyhow::Result<Self> {
-        let file = File::open(file)?;
-        Ok(from_reader(file)?)
+    pub fn from_file<P: AsRef<Path>>(file: P) -> Result<Self, ConfigError> {
+        let path = file.as_ref();
+        let file = File::open(path).map_err(|source| (path.to_owned(), source))?;
+        Ok(from_reader(file).map_err(|source| (path.to_owned(), source))?)
     }
 }
 
@@ -59,8 +52,8 @@ impl Ignore for Config {
         self.ignored_paths.iter().any(|ignored| ignored == path)
     }
 
-    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
-        crate::external_ids::load(&self.allow_ids_from, self.md_roam)
+    fn external_ids(&self) -> Result<HashSet<String>, ExternalIdError> {
+        crate::filters::allowed_external_ids::load(&self.allow_ids_from, self.md_roam)
     }
 }
 

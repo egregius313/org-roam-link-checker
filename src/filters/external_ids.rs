@@ -1,24 +1,26 @@
 //! Index externally defined IDs once, without spawning fd/rg for every missing ID.
-use anyhow::{Context, ensure};
+use crate::errors::ExternalIdError;
 use ignore::WalkBuilder;
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 
-pub(crate) fn load(directories: &[PathBuf], md_roam: bool) -> anyhow::Result<HashSet<String>> {
+pub(crate) fn load(
+    directories: &[PathBuf],
+    md_roam: bool,
+) -> Result<HashSet<String>, ExternalIdError> {
     let mut ids = HashSet::new();
     let mut visited = HashSet::new();
     for directory in directories {
-        ensure!(
-            directory.is_dir(),
-            "External ID directory is not a directory: {}",
-            directory.display()
-        );
+        if !directory.is_dir() {
+            return Err(ExternalIdError::InvalidRoot {
+                path: directory.clone(),
+            });
+        }
         // Match fd's default policy: honor ignore files, skip hidden entries,
         // and don't follow directory symlinks.
         for entry in WalkBuilder::new(directory).build() {
-            let entry = entry
-                .with_context(|| format!("Searching external IDs in {}", directory.display()))?;
+            let entry = entry.map_err(|source| (directory.clone(), source))?;
             if !entry.file_type().is_some_and(|kind| kind.is_file()) {
                 continue;
             }
@@ -30,12 +32,17 @@ pub(crate) fn load(directories: &[PathBuf], md_roam: bool) -> anyhow::Result<Has
             }
             let canonical = path
                 .canonicalize()
-                .with_context(|| format!("Resolving {}", path.display()))?;
+                .map_err(|source| ExternalIdError::Resolve {
+                    path: path.to_owned(),
+                    source,
+                })?;
             if !visited.insert(canonical) {
                 continue;
             }
-            let content = fs::read_to_string(path)
-                .with_context(|| format!("Reading external IDs from {}", path.display()))?;
+            let content = fs::read_to_string(path).map_err(|source| ExternalIdError::Read {
+                path: path.to_owned(),
+                source,
+            })?;
             if org {
                 org_ids(&content, &mut ids);
             } else {

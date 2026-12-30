@@ -1,7 +1,11 @@
-pub mod checker;
+pub mod checks;
 pub mod configuration;
-mod external_ids;
-pub mod roam_file;
+pub mod errors;
+pub mod filters;
+pub mod pipeline;
+pub mod report;
+pub mod roam_db;
 pub mod suggested_fixes;
 
-pub use roam_file::RoamFile;
+// Preserve the original imports while exposing the organized module structure.
+pub use roam_db::{RoamFile, roam_file};

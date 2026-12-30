@@ -39,6 +39,20 @@ _Avoid_: Broken file link as an umbrella term for both kinds of failure.
 **Ignored path**:
 A **File link** destination explicitly excluded from checking.
 
+**Alert**:
+An initially detected link problem that may be suppressed by policy or enriched
+with a **Suggested fix**. Only unsuppressed alerts appear in a **Report**.
+
+**Check**:
+A link discovery and initial verification rule that identifies **Alerts**.
+
+**Filter**:
+A suppression rule that removes **Alerts**, such as accepting an **External ID**
+or excluding an **Ignored path**.
+
+**Report**:
+The collection of unsuppressed **Alerts** and their **Suggested fixes**.
+
 **Suggested fix**:
 A possible cause or repair for a **Failed link**, offered for review rather
 than applied automatically.
