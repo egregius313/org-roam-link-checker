@@ -1,10 +1,10 @@
-//! Optional, read-only repair suggestions for failed links.
+//! Fix stage: optional, read-only repair suggestions for surviving alerts.
 mod absolute_path;
 mod missing_id;
 mod moved_file;
 mod relative_path_level;
 
-use crate::{RoamFile, checker::FailedLink};
+use crate::{RoamFile, pipeline::AlertQueue, report::FailedLink};
 use rusqlite::Connection;
 use serde::{Serialize, Serializer};
 use std::collections::BTreeSet;
@@ -70,10 +70,7 @@ impl SuggestedFix for PathFix {
 
 type Suggestion = fn(&mut FailedLink, &[PathBuf], &mut BTreeSet<PathBuf>);
 
-/// A registry of fix suggestions
-///
-/// ## Plugins
-/// TODO: Port this over to a more complete plugin-style architecture.
+/// Ordered fix heuristics, each examining one surviving alert.
 const SUGGESTIONS: &[Suggestion] = &[
     absolute_path::suggest,
     relative_path_level::suggest,
@@ -81,16 +78,21 @@ const SUGGESTIONS: &[Suggestion] = &[
     missing_id::suggest,
 ];
 
-/// Enrich failures using the ordered heuristics registered in `SUGGESTIONS`.
-pub(crate) fn suggest(conn: &Connection, failed_links: &mut [FailedLink]) -> anyhow::Result<()> {
+/// Read surviving alerts from the input queue and write enriched alerts in order.
+pub(crate) fn suggest(conn: &Connection, mut input: AlertQueue) -> anyhow::Result<AlertQueue> {
+    if input.is_empty() {
+        return Ok(input);
+    }
     let known_files = known_files(conn)?;
-    for link in failed_links {
+    let mut output = AlertQueue::new();
+    while let Some(mut alert) = input.pop_front() {
         let mut paths = BTreeSet::new();
         for suggest in SUGGESTIONS {
-            suggest(link, &known_files, &mut paths);
+            suggest(&mut alert, &known_files, &mut paths);
         }
+        output.push_back(alert);
     }
-    Ok(())
+    Ok(output)
 }
 
 fn known_files(conn: &Connection) -> anyhow::Result<Vec<PathBuf>> {

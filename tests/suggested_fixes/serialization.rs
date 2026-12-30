@@ -1,5 +1,5 @@
 use link_checker::{
-    checker::{FailedLink, LinkKind, Report},
+    report::{FailedLink, LinkKind, Report},
     suggested_fixes::{SuggestedFix, SuggestedFixExport},
 };
 use serde::Serialize;

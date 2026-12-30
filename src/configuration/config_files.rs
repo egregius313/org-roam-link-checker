@@ -6,16 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_saphyr::from_reader;
 
-/// The ignore policy needed by link checks, independent of configuration loading.
-pub trait Ignore {
-    fn exclude(&self, path: &Path) -> bool;
-
-    /// IDs defined outside the database that should not be reported as missing.
-    /// Called at most once per check, and only when unknown database IDs exist.
-    fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
-        Ok(HashSet::new())
-    }
-}
+use super::Ignore;
 
 /// Application configuration stored in `.link_checker.yml`.
 #[derive(Deserialize, Default)]
@@ -60,7 +51,7 @@ impl Ignore for Config {
     }
 
     fn external_ids(&self) -> anyhow::Result<HashSet<String>> {
-        crate::external_ids::load(&self.allow_ids_from, self.md_roam)
+        crate::filters::allowed_external_ids::load(&self.allow_ids_from, self.md_roam)
     }
 }
 

@@ -1,4 +1,4 @@
-use link_checker::{checker, configuration::Config};
+use link_checker::{configuration::Config, pipeline};
 use rusqlite::{Connection, params};
 use std::{
     fs,
@@ -49,7 +49,7 @@ impl Fixture {
         config
     }
     fn missing(&self, config: &Config) -> Vec<String> {
-        checker::check(&self.conn, config, true)
+        pipeline::check(&self.conn, config, true)
             .unwrap()
             .failed_links
             .into_iter()
@@ -80,7 +80,7 @@ fn external_id_policy_is_loaded_once_only_when_needed() {
     let f = Fixture::new();
     let policy = Policy(Cell::new(0));
     assert!(
-        checker::check(&f.conn, &policy, false)
+        pipeline::check(&f.conn, &policy, false)
             .unwrap()
             .failed_links
             .is_empty()
@@ -90,30 +90,12 @@ fn external_id_policy_is_loaded_once_only_when_needed() {
         f.id(id);
     }
     assert!(
-        checker::check(&f.conn, &policy, false)
+        pipeline::check(&f.conn, &policy, false)
             .unwrap()
             .failed_links
             .is_empty()
     );
     assert_eq!(policy.0.get(), 1);
-}
-
-#[test]
-fn configuration_accepts_scalar_list_and_optional_defaults() {
-    let scalar: Config = serde_saphyr::from_str("allow-ids-from: notes").unwrap();
-    assert_eq!(scalar.allow_ids_from, vec![PathBuf::from("notes")]);
-    assert!(!scalar.md_roam);
-    let list: Config =
-        serde_saphyr::from_str("allow-ids-from: [notes, ../shared]\nmd_roam: true").unwrap();
-    assert_eq!(
-        list.allow_ids_from,
-        vec![PathBuf::from("notes"), PathBuf::from("../shared")]
-    );
-    assert!(list.md_roam);
-    let aliases: Config = serde_saphyr::from_str("allow_ids_from: []\nmd-roam: true").unwrap();
-    assert!(aliases.allow_ids_from.is_empty());
-    assert!(aliases.md_roam);
-    assert!(serde_saphyr::from_str::<Config>("allow-ids-from: 42").is_err());
 }
 
 #[test]
@@ -312,7 +294,7 @@ fn search_honors_hidden_and_ignore_files_and_rejects_bad_roots() {
     let mut config = f.config(false);
     config.allow_ids_from.push(f.root.join("nonexistent"));
     assert!(
-        checker::check(&f.conn, &config, false)
+        pipeline::check(&f.conn, &config, false)
             .unwrap_err()
             .to_string()
             .contains("not a directory")

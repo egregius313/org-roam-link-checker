@@ -19,12 +19,35 @@ frontmatter; ordinary mentions cannot authorize an ID. This is stricter than a
 text search and avoids accepting a link merely because another note mentions it.
 The resulting index uses memory proportional to the collected IDs.
 
-## Separate checking, suggestions, and presentation
+## Checks, filters, fixes, then reporting
 
-[`src/checker.rs`](../src/checker.rs) runs ordered database checks and produces a
-report. Suggestions enrich its failures only when requested. Text and JSON
-rendering consume the same report, so their failure classification and exit
-policy remain aligned.
+[`src/pipeline.rs`](../src/pipeline.rs) owns FIFO transport and orchestrates
+three ordered stages:
+
+1. [`checks`](../src/checks/mod.rs) discover database links and initially
+   verify them, emitting alerts without consulting suppression policy.
+2. [`filters`](../src/filters/mod.rs) suppress alerts for ignored file
+   destinations and approved external IDs (`allow-ids-from`). External IDs are
+   indexed once, only if ID alerts exist. Filters preserve surviving alert order.
+3. [`suggested_fixes`](../src/suggested_fixes/mod.rs) examines each surviving
+   alert with ordered read-only heuristics, only when requested. Suppressed
+   alerts never receive fixes; an empty alert list skips this stage entirely.
+
+Stages communicate through owned FIFO queues (`VecDeque<Alert>`), not a shared
+mutable alert vector. Checks write initial alerts to a queue. Each filter reads
+its input queue from the front and writes survivors to a fresh output queue;
+fixes do the same while enriching each alert. Queue ownership passes between
+stages, preserving deterministic order without threads or an async runtime.
+These synchronous queues buffer alerts; they do not provide concurrent streaming
+or backpressure. Only final report aggregation collects alerts into a vector.
+
+[`src/report.rs`](../src/report.rs) owns alert types, report aggregation through
+`FromIterator<Alert>`, serialization, and broken-file classification. Surviving
+alerts are aggregated in `Report::failed_links`, preserving the existing
+`failedLinks` output field. Report aggregation accepts an iterator and does not
+depend on the pipeline queue type. `Alert` is the shared stage model;
+`FailedLink` remains a compatibility alias. Text and JSON rendering consume the
+same report, so their failure classification and exit policy remain aligned.
 
 [`src/suggested_fixes/mod.rs`](../src/suggested_fixes/mod.rs) registers the ordered
 heuristics. Each heuristic has its own submodule: `absolute_path`,
@@ -37,6 +60,31 @@ candidates and tries removing leading parent-directory components. It is not
 limited to one level. Moved-file suggestions inspect same-name database targets,
 not an unrestricted recursive search. These are read-only heuristics: a matching
 filename or existing path is not proof of the user's intended target.
+
+## Module and test layout
+
+```text
+src/
+├── pipeline.rs                    # queue transport and stage orchestration
+├── report.rs                      # alert types, aggregation, classification
+├── checks/{file,id}.rs            # initial verification
+├── filters/allowed_external_ids.rs # external-ID suppression
+├── filters/ignored_paths.rs       # exact-path suppression
+├── filters/external_ids.rs        # private Org/Markdown indexing
+├── suggested_fixes/               # read-only heuristics
+├── configuration/cli.rs           # command-line options
+├── configuration/config_files.rs  # YAML loading and discovery
+└── roam_db/                       # storage types and database discovery
+    └── roam_file.rs
+```
+
+`tests/integration.rs` groups tests under matching `checks`, `filters`,
+`configuration`, `roam_db`, and `suggested_fixes` directories. Shared database
+fixtures live in `tests/support`; cross-stage assertions live in
+`tests/pipeline`, while `tests/report` verifies aggregation and report behavior.
+Internal queue and database-discovery tests remain next to their implementation.
+Callers use `pipeline::check` and report types from `report` directly;
+`configuration::Config` and root-level `RoamFile` imports remain available.
 
 ## Dynamic suggestion exports
 
@@ -53,8 +101,11 @@ over enforcing a closed, uniform set of fix fields.
 
 ## Configuration behind the Ignore interface
 
-[`src/configuration.rs`](../src/configuration.rs) owns configuration parsing and
-discovery through `Config::from_file` and `find_config_file`. `Config` implements
+[`src/configuration/config_files.rs`](../src/configuration/config_files.rs) owns
+configuration parsing and discovery through `Config::from_file` and
+`find_config_file`. [`configuration/cli.rs`](../src/configuration/cli.rs) defines
+the CLI options, while [`roam_db`](../src/roam_db/mod.rs) owns database path
+discovery and the quoted `RoamFile` storage type. `Config` implements
 `Ignore`: file-path exclusions are exposed through `exclude(&Path)` and external
 ID definitions through `external_ids()`.
 

@@ -1,5 +1,5 @@
 use super::{SuggestedFix, SuggestedFixExport};
-use crate::checker::{FailedLink, LinkKind};
+use crate::report::{FailedLink, LinkKind};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
